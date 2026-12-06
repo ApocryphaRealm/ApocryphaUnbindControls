@@ -3,6 +3,7 @@
 #include "Unbinder.h"
 
 #include "GamepadPP.h"
+#include "PadCodes.h"
 
 #include "ControlsList.h"
 #include "Functions.h"
@@ -1160,6 +1161,7 @@ namespace unbinder
 	{
 		std::vector<std::uint16_t> out;
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* mappings = map ? MappingsFor(map, a_context, a_device) : nullptr;
 		if (!mappings) { return out; }
 		for (auto* m : Find(*mappings, a_event)) { out.push_back(m->inputKey); }
@@ -1192,6 +1194,7 @@ namespace unbinder
 	bool HolderOf(int a_context, int a_device, std::uint16_t a_key, std::uint16_t a_modifier, Holder& a_out)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* mappings = map ? MappingsFor(map, a_context, a_device) : nullptr;
 		if (!mappings) { return false; }
 		for (const auto& m : *mappings)
@@ -1207,6 +1210,7 @@ namespace unbinder
 	bool LiveBinding(int a_context, std::string_view a_event, int a_device, std::uint16_t& a_key, std::uint16_t& a_modifier)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* mappings = map ? MappingsFor(map, a_context, a_device) : nullptr;
 		if (!mappings) { return false; }
 		const auto found = Find(*mappings, a_event);
@@ -1275,6 +1279,7 @@ namespace unbinder
 	bool Unbind(int a_context, std::string_view a_event, int a_device, std::string& a_why)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* mappings = map ? MappingsFor(map, a_context, a_device) : nullptr;
 		if (!mappings) { a_why = "that context is not loaded"; logger::warn("unbind {}|{}|{}: {}", ContextName(a_context), a_event, DeviceName(a_device), a_why); return false; }
 		auto found = Find(*mappings, a_event);
@@ -1304,6 +1309,7 @@ namespace unbinder
 			g_entries.erase(it);
 		}
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* mappings = map ? MappingsFor(map, a_context, a_device) : nullptr;
 		if (!mappings) { a_why = "that context is not loaded"; logger::warn("rebind {}|{}|{}: {}", e.context, e.event, DeviceName(a_device), a_why); return false; }
 		auto found = Find(*mappings, a_event);
@@ -2091,6 +2097,7 @@ namespace unbinder
 		{
 			g_swimTaskQueued.store(false);
 			auto* map = RE::ControlMap::GetSingleton();
+			padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 			if (!map) { return; }
 			std::scoped_lock l(g_lock);
 			const int wanted = WantedLayout();
@@ -2398,6 +2405,7 @@ namespace unbinder
 	std::uint16_t LayoutShownKey(int a_layout, std::string_view a_event, int a_device)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		if (!map || a_device < 0 || a_device > 2) { return kUnmapped; }
 		std::scoped_lock l(g_lock);
 		const auto& lines = LinesLocked(a_layout);
@@ -2522,6 +2530,7 @@ namespace unbinder
 	void RedecideRequests()
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		const auto functionKeys = GameplayFunctionKeys();
 		std::scoped_lock l(g_lock);
 		for (auto& r : g_requests) { DecideLocked(map, functionKeys, r); }
@@ -2534,6 +2543,7 @@ namespace unbinder
 		void DecidePendingRequests()
 		{
 			auto* map = RE::ControlMap::GetSingleton();
+			padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 			const auto functionKeys = GameplayFunctionKeys();
 			bool any = false;
 			{
@@ -2629,13 +2639,18 @@ namespace unbinder
 			}
 			// Off the main thread the map is not touched here; the mapping the request made stays with its key until the
 			// task below. A request that never reached the map has nothing to take back.
-			if (now) { ClearGrantLocked(RE::ControlMap::GetSingleton(), *it, it->key); }
+			if (now)
+			{
+				padcodes::Scope padScope;
+				ClearGrantLocked(RE::ControlMap::GetSingleton(), *it, it->key);
+			}
 			else if (it->key != kUnmapped && it->layout == kLayoutLand && g_requestsReady.load())
 			{
 				if (auto* tasks = SKSE::GetTaskInterface())
 				{
 					tasks->AddTask([context = it->context, device = it->device, action = it->action, key = it->key]() {
 						auto* map = RE::ControlMap::GetSingleton();
+						padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 						std::scoped_lock task(g_lock);
 						ModRequest gone;
 						gone.context = context;
@@ -2679,6 +2694,7 @@ namespace unbinder
 			return { UVCRequestAPI::kNotRequested, LayoutShownKey(layout, a_action, a_device), "not requested; the key that control has in that layout" };
 		}
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		std::scoped_lock l(g_lock);
 		std::uint32_t key = kUnmapped;
 		ForEachLandMapping(map, context, a_device, [&](std::string_view a_event, std::uint16_t a_k, std::uint16_t) {
@@ -2691,6 +2707,7 @@ namespace unbinder
 	{
 		std::vector<BindingRow> out;
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		// Read-only, under g_lock, from whatever thread the caller is on: UVC Controller Layout asks from the journal's
 		// AdvanceMovie, which is not always the engine's main thread, and a thread check here left its graphic empty.
 		if (!map || a_device < 0 || a_device > 2) { return out; }
@@ -2790,6 +2807,7 @@ namespace unbinder
 	bool SetRequestRowKey(std::string_view a_row, int a_device, std::uint16_t a_key, std::string& a_why)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		const auto functionKeys = GameplayFunctionKeys();
 		std::scoped_lock l(g_lock);
 		const auto it = std::find_if(g_requests.begin(), g_requests.end(), [&](const ModRequest& a_r) { return a_r.device == a_device && a_r.accepted && RequestRow(a_r) == a_row; });
@@ -2845,6 +2863,7 @@ namespace unbinder
 	std::string ControlWhyJson(std::string_view a_event)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		if (!map) { return R"({"ok":false,"op":"why","error":"ControlMap singleton is null"})"; }
 		std::scoped_lock l(g_lock);
 		std::string out = std::format(R"({{"ok":true,"op":"why","event":"{}","sneakingControlsEnabled":{},"movementControlsEnabled":{},"fightingControlsEnabled":{},"layoutOn":{},"journalOpen":{},"devices":{{)",
@@ -2871,6 +2890,7 @@ namespace unbinder
 	void ApplyAll(const char* a_reason)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		if (!map) { logger::warn("apply ({}): the ControlMap singleton is null; nothing applied", a_reason); return; }
 		// No thread is noted here (1.3.0): kPostLoadGame runs this on the save loader's thread after a load from the main
 		// menu, and noting that made UVC_ForEachBinding return nothing and requests answer "queued". See OnGameThread.
@@ -2937,6 +2957,7 @@ namespace unbinder
 	bool KeylessOnFamily(std::string_view a_event, bool a_gamepad, int* a_order)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* ctx = map ? Context(map, 0) : nullptr;  // Gameplay (index 0 on every runtime): the context the Controls list shows
 		if (!ctx) { return false; }
 		int found = 0;
@@ -2959,6 +2980,7 @@ namespace unbinder
 	int OrderInContext(std::string_view a_event)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* ctx = map ? Context(map, 0) : nullptr;
 		if (!ctx) { return -1; }
 		for (int d = 0; d < 3; ++d)
@@ -2973,6 +2995,7 @@ namespace unbinder
 	{
 		std::vector<std::uint16_t> out;
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		auto* mappings = map ? MappingsFor(map, 0, a_device) : nullptr;
 		if (!mappings) { return out; }
 		for (auto* m : Find(*mappings, a_event)) { out.push_back(m->inputKey); }
@@ -3096,6 +3119,7 @@ namespace unbinder
 	{
 		GameplaySnapshot s;
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		if (!map) { logger::warn("own remaps: the ControlMap singleton is null; no snapshot taken"); return s; }
 		for (int d = 0; d < 3; ++d)
 		{
@@ -3251,6 +3275,7 @@ namespace unbinder
 		// remap on this family is put back too, not only the INI list's, so no control can be unbound out of reach (the owner,
 		// 2026-10-20, after a player found no row to bind Favorites back). A keyless control the game does not let the player
 		// remap on this family stays off the page, as the game has it.
+		padcodes::Scope padScope;
 		if (auto* map = RE::ControlMap::GetSingleton(); map)
 		{
 			if (auto* ctx = Context(map, 0); ctx)
@@ -3278,6 +3303,7 @@ namespace unbinder
 	void RestoreAll(const char* a_reason)
 	{
 		auto* map = RE::ControlMap::GetSingleton();
+		padcodes::Scope padScope;  // PlayStation table: UVC reads and writes it in Xbox codes (PadCodes.h)
 		if (!map) { logger::warn("restore ({}): the ControlMap singleton is null", a_reason); return; }
 		std::scoped_lock l(g_lock);
 		RestoreLandLocked(map, a_reason);
@@ -3319,7 +3345,9 @@ namespace unbinder
 	{
 		auto* map = RE::ControlMap::GetSingleton();
 		if (!map) { return R"({"ok":false,"error":"ControlMap singleton is null"})"; }
-		std::string out = std::format(R"({{"ok":true,"op":"dump","contextCount":{},"contexts":[)", ContextCount());
+		// The RAW table, in the codes the game holds now (no pad-code scope here): padCodes says which family that is.
+		std::string out = std::format(R"({{"ok":true,"op":"dump","padCodes":"{}","contextCount":{},"contexts":[)",
+									  padcodes::Live() == padcodes::Mode::kPlayStation ? "playstation" : "xbox", ContextCount());
 		bool firstCtx = true;
 		for (int c = 0; c < ContextCount(); ++c)
 		{
@@ -3376,7 +3404,7 @@ namespace unbinder
 			out += std::format(R"({{"context":"{}","event":"{}","device":"{}","key":"{}","button":"{}"}})", EscapeJson(b.context), EscapeJson(b.event), DeviceName(b.device),
 							   Hex(b.key), ButtonName(b.key, b.device));
 		}
-		out += "]}";
+		out += "]," + padcodes::StateJson() + "}";
 		return out;
 	}
 }

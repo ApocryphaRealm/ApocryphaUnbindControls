@@ -1,6 +1,7 @@
 #include "PCH.h"
 
 #include "ControlsList.h"
+#include "PadCodes.h"
 
 #include "DevicePin.h"
 
@@ -922,12 +923,15 @@ namespace controlslist
 					if (e->GetEventType() != RE::INPUT_EVENT_TYPE::kButton) { continue; }
 					auto* button = e->AsButtonEvent();
 					if (!button) { continue; }
+					// A pad button as an Xbox code, as UVC keeps every gamepad key: with the control map in PlayStation codes (a
+					// PlayStation pad on 1.6.1130+) the event carries the PlayStation code (PadCodes.h). Other devices unchanged.
+					const std::uint32_t code = e->GetDevice() == RE::INPUT_DEVICE::kGamepad ? padcodes::EventToXbox(button->GetIDCode()) : button->GetIDCode();
 					// the swimming context's swap waits while a key it would move is down (Unbinder.h)
 					{
 						const auto device = e->GetDevice();
 						if (device == RE::INPUT_DEVICE::kKeyboard || device == RE::INPUT_DEVICE::kMouse || device == RE::INPUT_DEVICE::kGamepad)
 						{
-							unbinder::NoteButton(static_cast<int>(device), button->GetIDCode(), button->IsUp());
+							unbinder::NoteButton(static_cast<int>(device), code, button->IsUp());
 						}
 					}
 					if (!journalOpen && button->IsDown() && e->GetDevice() == RE::INPUT_DEVICE::kGamepad)
@@ -939,13 +943,15 @@ namespace controlslist
 					if (listening && (button->IsDown() || button->IsUp()))
 					{
 						const auto& user = button->QUserEvent();
-						logger::info("listen: device {} ({}) code 0x{:X} userEvent \"{}\" value {} held {:.2f}s{}", static_cast<int>(e->GetDevice()),
-									 unbinder::DeviceName(static_cast<int>(e->GetDevice())), button->GetIDCode(), user.c_str() ? user.c_str() : "", button->Value(),
+						logger::info("listen: device {} ({}) code 0x{:X}{} userEvent \"{}\" value {} held {:.2f}s{}", static_cast<int>(e->GetDevice()),
+									 unbinder::DeviceName(static_cast<int>(e->GetDevice())), button->GetIDCode(),
+									 code != button->GetIDCode() ? std::format(" (Xbox 0x{:X})", code) : std::string(), user.c_str() ? user.c_str() : "", button->Value(),
 									 button->HeldDuration(), button->IsDown() ? " DOWN" : " UP");
 					}
 					if (!g_remapArmed.load()) { continue; }
+					if (e->GetDevice() == RE::INPUT_DEVICE::kGamepad && code == 0xFF) { continue; }  // a PlayStation button Skyrim does not use
 					std::scoped_lock l(g_pressLock);
-					const PressedKey now{ static_cast<int>(e->GetDevice()), button->GetIDCode() };
+					const PressedKey now{ static_cast<int>(e->GetDevice()), code };
 					if (button->IsDown())
 					{
 						if (!g_hasPress)

@@ -2,6 +2,7 @@
 #include "PCH.h"
 
 #include "PadToKey.h"
+#include "PadCodes.h"
 
 #include "Unbinder.h"
 #include "utils/Logger.h"
@@ -88,9 +89,10 @@ namespace padtokey
 		}
 
 		// True when the event belongs to a [PadToKey] line (it is then taken out of the list; the key is sent instead).
-		bool HandlePadToKey(const RE::ButtonEvent& a_event, std::vector<Synth>& a_out)
+		// a_code: the button as an Xbox code (PadCodes.h), as the [PadToKey] lines are written.
+		bool HandlePadToKey(const RE::ButtonEvent& a_event, std::uint32_t a_code, std::vector<Synth>& a_out)
 		{
-			const std::uint32_t code = a_event.GetIDCode();
+			const std::uint32_t code = a_code;
 			const bool pressed = a_event.IsPressed();
 			const float held = a_event.HeldDuration();
 			for (auto& m : g_maps)
@@ -149,10 +151,11 @@ namespace padtokey
 				bool drop = false;
 				if (auto* button = e->AsButtonEvent(); button && e->GetDevice() == RE::INPUT_DEVICE::kGamepad)
 				{
-					const std::uint32_t code = button->GetIDCode();
+					// With the control map in PlayStation codes the event carries a PlayStation code; the lines are Xbox codes.
+					const std::uint32_t code = padcodes::EventToXbox(button->GetIDCode());
 					if (button->IsPressed()) { g_padHeld.insert(code); }
 					else { g_padHeld.erase(code); }
-					drop = HandlePadToKey(*button, synth);
+					drop = HandlePadToKey(*button, code, synth);
 				}
 				if (!drop)
 				{

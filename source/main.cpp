@@ -13,6 +13,7 @@
 #include "Functions.h"
 #include "GamepadPP.h"
 #include "DevicePin.h"
+#include "PadCodes.h"
 #include "PadToKey.h"
 #include "Settings.h"
 #include "TweenWait.h"
@@ -48,6 +49,7 @@ namespace
 			unbinder::OwnRemapsAtDataLoad();  // before the apply: a leftover ControlMap_Custom.txt moves into the INI first
 			functions::Install();  // before the apply: the HORSEBACK rows ask whether HorsePower's petting is on
 			unbinder::BoatAtDataLoaded();  // 1.6.0: which of [BoatDetection]'s plugins are loaded - the boat context's one info line
+			padcodes::NoteMode("data loaded");  // 1.6.0: the one line saying whether the pad table is in Xbox or PlayStation codes
 			unbinder::ApplyAll("data loaded");
 			// The extra Controls-page rows are delivered to the mods that own those functions, so a target file
 			// edited by hand (or by that mod's own menu) is put back to what the Controls page shows.
