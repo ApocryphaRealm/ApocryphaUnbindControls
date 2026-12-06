@@ -7,7 +7,7 @@ Rule 61: this mod's own history, kept beside the code it describes.
 > number; at `.9` the MINOR rolls. The next number is LAST WORKING + 1; failed/scratch/
 > untested numbers are reused. Numbers come from version-gate.ps1.
 
-## 1.6.0 - 2026-11-10 - untested (the Boat context was recorded working in combined run B-20261109-014532-f4c9; the Controls page section switch, [PadToKey] and controller Auto-Move were added after it)
+## 1.6.0 - 2026-11-10 - working (in game 2026-12-06 on AE 1.6.1170, 1.7.104 and SE 1.5.97 with rebuild ea3c2f0; the Boat context in combined run B-20261109-014532-f4c9)
 
 ### Added
 - An on-screen hint for the Controls page's section switch (the owner, 2026-11-15: 'the player doesn't even know that they're supposed to press X to switch to keyboard layout'). In the hint row at the bottom right, beside RB Controller Layout, the page now says where the switch goes: Square (X on Xbox and Steam pads, drawn as the button) with 'Keyboard and mouse controls' while the controller's bindings are shown, and 'Controller controls' while the keyboard's are shown. When the keyboard or mouse was the device touched last it reads 'Click the top right: Keyboard and mouse controls' / 'Click the top right: Controller controls' instead, since the switch has no key. The hint follows each flip and the device in use, and shows only where the switch exists (Auto Input Switch loaded). DevBench: layout state hintSwitch (the hint's text) and devicepin lastInput. New text in all eleven languages.
