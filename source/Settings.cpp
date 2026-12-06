@@ -510,14 +510,26 @@ namespace settings
 				a_lines.insert(a_lines.end(), fresh.begin(), fresh.end());
 				return;
 			}
+			// The header's own comment block stays; so do blank lines between it and the entries - but only when there are
+			// entries. With none, the blank lines after the comments are part of what is replaced: they used to be kept as
+			// "leading" lines while the separator below was added again in front of the next header, so every save of an
+			// empty section ([Boat], [ModRequests] ...) left one more blank line in the INI (1.6.0 test f16d).
 			std::size_t keep = header + 1;
+			std::size_t afterComments = header + 1;
 			while (keep < a_lines.size())
 			{
 				const std::string t = Trim(a_lines[keep]);
 				if (IsSectionHeader(t)) { break; }
-				if (t.empty() || t[0] == ';' || t[0] == '#') { ++keep; continue; }
+				if (t.empty()) { ++keep; continue; }
+				if (t[0] == ';' || t[0] == '#')
+				{
+					++keep;
+					afterComments = keep;
+					continue;
+				}
 				break;
 			}
+			if (fresh.empty()) { keep = afterComments; }
 			std::size_t next = keep;
 			while (next < a_lines.size() && !IsSectionHeader(Trim(a_lines[next]))) { ++next; }
 			a_lines.erase(a_lines.begin() + static_cast<std::ptrdiff_t>(keep), a_lines.begin() + static_cast<std::ptrdiff_t>(next));
