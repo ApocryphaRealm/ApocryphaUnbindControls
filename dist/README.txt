@@ -1,5 +1,5 @@
 Unbind Vanilla Controls
-Version 1.6.0
+Version 1.7.0
 
 Skyrim's own Controls menu can only move a control to another key. It cannot leave a control with no
 key at all. This mod can: every control listed in its INI has no key while you play, so pressing the
