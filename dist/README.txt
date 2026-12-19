@@ -140,7 +140,8 @@ time it opens - what you set on the page is what you see.
   Steam says is connected, then the type in this game's Steam Input config, then what the game says.
   Steam's files are only read, and only to draw this.
 - Trackpads have boxes of their own on the Steam Controller and the PlayStation touchpad: what Steam
-  Input has them doing. The game binds no touchpad, so with nothing to read the box says so.
+  Input has them doing. With nothing to read the box says so. A DualShock 4 the game reads directly uses the
+  touchpad as Back, and the picture shows that under Back (Share).
 - B, Circle, Esc or X on the keyboard closes it. While it is up nothing reaches the page beneath.
 - Mods' keys that this mod has a row for are listed. Keys a mod keeps to itself are not.
 
@@ -235,6 +236,13 @@ A boat mod that reads the game's own controls follows the BOAT block too: in Oar
 and the strafe keys row and steer, Activate stands you up and Auto-Move rows on.
 
 WHAT CHANGED
+
+Version 1.7.0
+Added a Dual Wield Parrying row on the Controls page: it sets Dual Wield Parrying SKSE's parry key, keyboard and controller,
+while that mod is installed. That mod reads its keys when the game starts, so a new key applies at the next start.
+Fixed a control bound to the touchpad of a DualShock 4 doing nothing. The touchpad is the game's Back button; it works on its
+own, not in a combination (the game cannot match it in one).
+Fixed controller binds landing on the wrong buttons on 1.5.97 with a PlayStation pad the game reads directly.
 
 Version 1.6.0
 Added a BOAT block on the Controls page and "In a Boat" in the controller graphic: buttons of their own while

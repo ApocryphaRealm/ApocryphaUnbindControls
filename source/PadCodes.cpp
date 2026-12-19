@@ -2,6 +2,7 @@
 #include "PCH.h"
 
 #include "PadCodes.h"
+#include "PadCodesCore.h"
 
 #include "Unbinder.h"
 #include "utils/Logger.h"
@@ -22,29 +23,8 @@ namespace padcodes
 	{
 		constexpr std::uint16_t kUnmapped = 0xFF;  // ControlMap::kInvalid
 
-		// Table key, PlayStation -> Xbox. The first fourteen are the game's two files row by row (gamepadorbis.txt /
-		// gamepad.txt, AE 1.6.1170's Skyrim - Interface.bsa): Up 0x0010/0x0001, Down 0x0040/0x0002, Left 0x0080/0x0004,
-		// Right 0x0020/0x0008, Start (Options) 0x0008/0x0010, Back (touch pad 0x00100000, stored as 0x0000 - assumed)
-		// /0x0020, L3 0x0002/0x0040, R3 0x0004/0x0080, LB (L1) 0x0400/0x0100, RB (R1) 0x0800/0x0200, A (Cross)
-		// 0x4000/0x1000, B (Circle) 0x2000/0x2000, X (Square) 0x8000/0x4000, Y (Triangle) 0x1000/0x8000. LT, RT, LS and RS
-		// (0x09-0x0c) are the same in both files. The last three close the cycle so the relabel is a permutation: Share
-		// 0x0001, L2 button 0x0100 and R2 button 0x0200 are never put on a pad by Skyrim; they take the three Xbox values
-		// the first fourteen leave free, so an entry UVC does not touch comes back exactly as it was.
-		constexpr std::array<std::pair<std::uint16_t, std::uint16_t>, 17> kTable{ {
-			{ 0x0010, 0x0001 }, { 0x0040, 0x0002 }, { 0x0080, 0x0004 }, { 0x0020, 0x0008 }, { 0x0008, 0x0010 }, { 0x0000, 0x0020 },
-			{ 0x0002, 0x0040 }, { 0x0004, 0x0080 }, { 0x0400, 0x0100 }, { 0x0800, 0x0200 }, { 0x4000, 0x1000 }, { 0x2000, 0x2000 },
-			{ 0x8000, 0x4000 }, { 0x1000, 0x8000 },
-			{ 0x0001, 0x0000 }, { 0x0100, 0x0400 }, { 0x0200, 0x0800 },
-		} };
-
-		// The modifier half: 0 means "no modifier" and must stay 0, so Back pairs with the Share slot here instead.
-		constexpr std::array<std::pair<std::uint16_t, std::uint16_t>, 16> kModifierTable{ {
-			{ 0x0010, 0x0001 }, { 0x0040, 0x0002 }, { 0x0080, 0x0004 }, { 0x0020, 0x0008 }, { 0x0008, 0x0010 }, { 0x0001, 0x0020 },
-			{ 0x0002, 0x0040 }, { 0x0004, 0x0080 }, { 0x0400, 0x0100 }, { 0x0800, 0x0200 }, { 0x4000, 0x1000 }, { 0x2000, 0x2000 },
-			{ 0x8000, 0x4000 }, { 0x1000, 0x8000 }, { 0x0100, 0x0400 }, { 0x0200, 0x0800 },
-		} };
-
-		// A button event's code, SCE_PAD_BUTTON -> Xbox (CommonLibSSE-NG BSPCOrbisGamepadDevice::Keys; the touch pad is Back).
+		// A button event's code, SCE_PAD_BUTTON -> Xbox (the fourteen codes the game's PlayStation device sends, Address
+		// Library AE 236847; the touch pad is Back).
 		constexpr std::array<std::pair<std::uint32_t, std::uint32_t>, 14> kEvents{ {
 			{ 0x0010, 0x0001 }, { 0x0040, 0x0002 }, { 0x0080, 0x0004 }, { 0x0020, 0x0008 }, { 0x0008, 0x0010 }, { 0x00100000, 0x0020 },
 			{ 0x0002, 0x0040 }, { 0x0004, 0x0080 }, { 0x0400, 0x0100 }, { 0x0800, 0x0200 }, { 0x4000, 0x1000 }, { 0x2000, 0x2000 },
@@ -66,40 +46,25 @@ namespace padcodes
 			return main && main->threadID != 0 && main->threadID == REX::W32::GetCurrentThreadId();
 		}
 
-		// Native PlayStation support exists from 1.6.1130; before it the table is always Xbox.
-		bool HasNativePlayStation()
-		{
-			static const bool s_value = [] {
-				if (!REL::Module::IsAE()) { return false; }
-				return REL::Module::get().version().compare(SKSE::RUNTIME_SSE_1_6_1130) != std::strong_ordering::less;
-			}();
-			return s_value;
-		}
-
+		// The game's gamePadMapType, on every runtime. 1.5.97 has it too: its pad handler (SE 67457) makes the PlayStation
+		// device when no XInput pad answers, and that device switches the table. UVC 1.6.0 read it from 1.6.1130 on only.
 		int GameType()
 		{
-			if (!HasNativePlayStation()) { return -1; }
 			const auto* map = RE::ControlMap::GetSingleton();
 			if (!map) { return -2; }
 			return static_cast<int>(map->GetGamePadType());
 		}
 
-		template <class T, std::size_t N>
-		T Forward(const std::array<std::pair<T, T>, N>& a_table, T a_code)
+		// The game cannot match the touch pad in a combination (PadCodesCore.h); said once for each kind.
+		void NoteImpossible(const core::Pair& a_xbox, const char* a_event)
 		{
-			for (const auto& [ps, xbox] : a_table) { if (ps == a_code) { return xbox; } }
-			return a_code;
+			static std::atomic<bool> s_saidHeld{ false };
+			static std::atomic<bool> s_saidButton{ false };
+			const bool held = a_xbox.modifier == core::kXboxBack;
+			if ((held ? s_saidHeld : s_saidButton).exchange(true)) { return; }
+			logger::warn("pad codes: \"{}\" uses the touch pad {} - with a PlayStation pad the game cannot match the touch pad in a combination, so that bind will not work; bind the touch pad on its own",
+						 a_event ? a_event : "?", held ? "as the held button of a combination" : "together with a held button");
 		}
-
-		template <class T, std::size_t N>
-		T Backward(const std::array<std::pair<T, T>, N>& a_table, T a_code)
-		{
-			for (const auto& [ps, xbox] : a_table) { if (xbox == a_code) { return ps; } }
-			return a_code;
-		}
-
-		std::uint16_t ModifierToXbox(std::uint16_t a_m) { return (a_m == 0 || a_m == kUnmapped) ? a_m : Forward(kModifierTable, a_m); }
-		std::uint16_t ModifierToTable(std::uint16_t a_m) { return (a_m == 0 || a_m == kUnmapped) ? a_m : Backward(kModifierTable, a_m); }
 
 		using Mappings = RE::BSTArray<RE::ControlMap::UserEventMapping>;
 
@@ -129,13 +94,17 @@ namespace padcodes
 				{
 					if (a_toXbox)
 					{
-						m.inputKey = TableToXbox(m.inputKey);
-						m.modifier = ModifierToXbox(m.modifier);
+						const auto p = core::ToXbox({ m.inputKey, m.modifier });
+						m.inputKey = p.key;
+						m.modifier = p.modifier;
 					}
 					else
 					{
-						m.inputKey = XboxToTable(m.inputKey);
-						m.modifier = ModifierToTable(m.modifier);
+						const core::Pair x{ m.inputKey, m.modifier };
+						if (x.key != kUnmapped && core::ImpossibleOnPlayStation(x)) { NoteImpossible(x, m.eventID.c_str()); }
+						const auto p = core::ToPlayStation(x);
+						m.inputKey = p.key;
+						m.modifier = p.modifier;
 					}
 					++entries;
 				}
@@ -165,9 +134,6 @@ namespace padcodes
 		return kUnmapped;  // Share, the L2/R2 buttons, the PS button: Skyrim puts nothing on them
 	}
 
-	std::uint16_t TableToXbox(std::uint16_t a_key) { return a_key == kUnmapped ? a_key : Forward(kTable, a_key); }
-	std::uint16_t XboxToTable(std::uint16_t a_key) { return a_key == kUnmapped ? a_key : Backward(kTable, a_key); }
-
 	void NoteMode(const char* a_when)
 	{
 		const int type = GameType();
@@ -176,7 +142,6 @@ namespace padcodes
 		if (g_lastLogged.exchange(key) == key) { return; }
 		std::string why;
 		if (g_emulate.load()) { why = "DevBench emulation"; }
-		else if (type == -1) { why = "this runtime has no native PlayStation pad support (before 1.6.1130)"; }
 		else if (type == -2) { why = "the control map is not there yet"; }
 		else { why = std::format("ControlMap gamePadMapType {}", type); }
 		g_lastMode = std::format("{} ({}, {})", mode == 1 ? "PlayStation" : "Xbox", why, a_when ? a_when : "");
@@ -245,25 +210,48 @@ namespace padcodes
 			a_why = "the game's own table is already in PlayStation codes";
 			return false;
 		}
-		if (!RE::ControlMap::GetSingleton())
+		auto* map = RE::ControlMap::GetSingleton();
+		if (!map)
 		{
 			a_why = "ControlMap singleton is null";
 			return false;
 		}
-		// on: Xbox -> PlayStation, as the game does when a PlayStation pad takes over; off: back.
-		const int n = Relabel(!a_on, true);
+		// The game's own switch (SE 67237 / AE 68537), the call its PlayStation device makes when it starts - so the table the
+		// test sees is the game's, not this mod's idea of it. It converts plain keys only: a combination keeps its codes until
+		// the next apply, so follow either direction with op=apply.
+		using SetType = void(RE::ControlMap*, RE::PC_GAMEPAD_TYPE);  // by id: the SE build line's library does not declare it
+		static REL::Relocation<SetType> setGamePadType{ RELOCATION_ID(67237, 68537) };
+		setGamePadType(map, a_on ? RE::PC_GAMEPAD_TYPE::kOrbis : RE::PC_GAMEPAD_TYPE::kDirectX);
 		g_emulate.store(a_on);
-		logger::info("pad codes: DevBench emulation {} - {} gamepad entries relabelled to {} codes (pad presses resolve wrongly while it is on)",
-					 a_on ? "ON" : "OFF", n, a_on ? "PlayStation" : "Xbox");
+		logger::info("pad codes: DevBench emulation {} - the game's own SetGamePadType put the table in {} codes (a real pad's presses resolve wrongly while it is on)",
+					 a_on ? "ON" : "OFF", a_on ? "PlayStation" : "Xbox");
 		NoteMode(a_on ? "emulation on" : "emulation off");
-		a_why = std::format("{} entries relabelled", n);
+		a_why = "the game's SetGamePadType ran";
 		return true;
+	}
+
+	std::string ResolvePress(std::uint32_t a_code)
+	{
+		auto* map = RE::ControlMap::GetSingleton();
+		if (!map) { return {}; }
+		auto* event = RE::ButtonEvent::Create(RE::INPUT_DEVICE::kGamepad, "", a_code, 1.0f, 0.0f);
+		if (!event) { return {}; }
+		// The game's press -> user event lookup over a list of input events (here one, sent to nobody). Same arguments on SE
+		// and AE: the control map and the first event; it writes the event's userEvent.
+		using Resolve = void(RE::ControlMap*, RE::InputEvent*);
+		static REL::Relocation<Resolve> resolve{ RELOCATION_ID(67242, 68542) };
+		resolve(map, event);
+		std::string found = event->userEvent.c_str() ? event->userEvent.c_str() : "";
+		event->userEvent = RE::BSFixedString{};
+		RE::free(event);
+		logger::info("pad codes: the game's lookup gives gamepad code 0x{:x} the control \"{}\"", a_code, found);
+		return found;
 	}
 
 	std::string StateJson()
 	{
-		return std::format(R"("padCodes":{{"mode":"{}","gamePadMapType":{},"nativePlayStationRuntime":{},"emulation":{},"scopes":{},"resorts":{},"lastEntries":{},"lastLogged":"{}"}})",
-						   Live() == Mode::kPlayStation ? "playstation" : "xbox", GameType(), HasNativePlayStation() ? "true" : "false", g_emulate.load() ? "true" : "false",
+		return std::format(R"("padCodes":{{"mode":"{}","gamePadMapType":{},"emulation":{},"scopes":{},"resorts":{},"lastEntries":{},"lastLogged":"{}"}})",
+						   Live() == Mode::kPlayStation ? "playstation" : "xbox", GameType(), g_emulate.load() ? "true" : "false",
 						   g_scopes, g_resorts, g_lastEntries, g_lastMode);
 	}
 }
