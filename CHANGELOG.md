@@ -7,6 +7,11 @@ Rule 61: this mod's own history, kept beside the code it describes.
 > number; at `.9` the MINOR rolls. The next number is LAST WORKING + 1; failed/scratch/
 > untested numbers are reused. Numbers come from version-gate.ps1.
 
+## 1.7.0 - 2026-12-19 - untested
+
+### Added
+- A Dual Wield Parrying row on the Controls page, in GAMEPLAY (the owner, 2026-12-19: 'Add the dual-wield parrying unbind row'; Nexus comment 181791558). It sets Dual Wield Parrying SKSE's parry key: a keyboard key goes to [DualWieldParrying] ParryKey and a controller button to ParryKey2 - that mod listens to both at once, so binding one never clears the other - in the SKSE numbering, with 1000000 for no key. Its Modifier and Modifier2 are left alone. At the first load the row adopts the key that mod already has (V out of the box). Two built-in rows, each shown only while its build is installed: 'Dual Wield Parrying' writes SKSE\Plugins\DualWieldParryingSKSE.ini (1.7.0; shown while that file exists - the DLL writes it at every start) and 'Dual Wield Parrying (NG)' writes SKSE\Plugins\DualWieldParryingNG.ini (the 1.6.1130+ build, also shipped by its SKSE Menu Framework Integration; shown while DualWieldParryingNG.dll is installed). That mod reads its keys only when the game starts, so a new key applies at the next game start. A mouse button may land one button off in the 1.7.0 build, which counts mouse buttons from 257 (its Mouse Buttons Fix corrects that). Where the keys live was read from that mod's own source (DennisSoemers/DualWieldParryingSKSE 1.7.0 and itahol/DualWieldParryingNG) and the Nexus file manifest; tools/check_adapters.py holds both rows to fixtures.
+
 ## 1.6.0 - 2026-11-10 - working (in game 2026-12-06 on AE 1.6.1170, 1.7.104 and SE 1.5.97 with rebuild ea3c2f0; the Boat context in combined run B-20261109-014532-f4c9)
 
 ### Added

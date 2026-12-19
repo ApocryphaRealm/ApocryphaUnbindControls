@@ -550,6 +550,31 @@ namespace functions
 		// Simple Lock-On SE: [Settings] uHotKey; a code past the last SKSE button never matches, so -1 is "no key".
 		add("Target Lock (Simple Lock-On)", target("SKSE\\Plugins\\SimpleLockOn.ini", "Settings", "uHotKey", "", -1, "SKSE\\Plugins\\SimpleLockOn.dll"));
 
+		// DUAL WIELD PARRYING (the owner, 2026-12-19: "Add the dual-wield parrying unbind row"; Nexus comment 181791558).
+		// Dual Wield Parrying SKSE (Borgut1337, Nexus 85505) reads [DualWieldParrying] ParryKey and ParryKey2 - two keys it
+		// listens to at once, both in the SKSE numbering (DX scan codes, 266-281 gamepad), "a big number like 1000000" for
+		// none - once, at game start (its Settings::Load at plugin load). Read from its source (DennisSoemers/
+		// DualWieldParryingSKSE 1.7.0, src/Settings.cpp, src/InputEventHandler.cpp). So the row is a split target on
+		// those two names: the keyboard key goes to ParryKey, the controller button to ParryKey2, and binding one never
+		// clears the other. Its Modifier and Modifier2 share the section under two names, which a split row cannot
+		// tell apart, so the row leaves both alone. 1.7.0 keeps the file as DualWieldParryingSKSE.ini; the 1.6.1130+
+		// build ("NG", itahol/DualWieldParryingNG, also shipped by the SKSE Menu Framework Integration, Nexus 175387)
+		// keeps the same keys in DualWieldParryingNG.ini beside DualWieldParryingNG.dll - so two rows, each shown only
+		// while its build is there. 1.7.0's DLL name is not proven from its archive, so its row is gated on the INI, which
+		// the DLL itself writes at every start.
+		{
+			Target t = target("SKSE\\Plugins\\DualWieldParryingSKSE.ini", "DualWieldParrying", "ParryKey", "", 1000000, "SKSE\\Plugins\\DualWieldParryingSKSE.ini");
+			t.gamepadSection = "DualWieldParrying";
+			t.gamepadKey = "ParryKey2";
+			add("Dual Wield Parrying", std::move(t));
+		}
+		{
+			Target t = target("SKSE\\Plugins\\DualWieldParryingNG.ini", "DualWieldParrying", "ParryKey", "", 1000000, "SKSE\\Plugins\\DualWieldParryingNG.dll");
+			t.gamepadSection = "DualWieldParrying";
+			t.gamepadKey = "ParryKey2";
+			add("Dual Wield Parrying (NG)", std::move(t));
+		}
+
 		// MAP SELECTOR. World Map Selector for Controller (ours): the key and button that open its map list on the world
 		// map, [Controls] MapMenuKey / MapMenuButton, in the game's own codes in hex; 0 turns one off. It reads them each time
 		// the world map opens, so a key set here applies at the next map. Listed with the other map buttons, in IN MAP.
