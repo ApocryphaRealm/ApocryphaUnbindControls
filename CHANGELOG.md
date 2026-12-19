@@ -7,7 +7,7 @@ Rule 61: this mod's own history, kept beside the code it describes.
 > number; at `.9` the MINOR rolls. The next number is LAST WORKING + 1; failed/scratch/
 > untested numbers are reused. Numbers come from version-gate.ps1.
 
-## 1.7.0 - 2026-12-19 - untested
+## 1.7.0 - 2026-12-19 - working
 
 ### Added
 - DevBench uvc.control op=padcodes: emulate=1|0 now has the game's own function switch the table, and press=<code> says which control the game's own lookup gives a controller button (0x100000 is the touchpad). Nothing is pressed.
