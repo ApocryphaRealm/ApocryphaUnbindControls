@@ -83,6 +83,71 @@ again when the menu asks for a key unbinds it on that device; giving an unbound 
 keeps that key, and only that key. A control the game gives two buttons (Favorites: D-pad up and down)
 keeps just the one you press.
 
+KEY NAMES
+A key or button can be written by name or by its code (with 0x in front). Capitals, spaces and a short
+L or R do not matter: "Left Shift", "left_shift" and "LShift" are the same key.
+Keyboard:
+  Escape 0x01, 1 0x02, 2 0x03, 3 0x04, 4 0x05, 5 0x06, 6 0x07, 7 0x08, 8 0x09, 9 0x0a, 0 0x0b,
+  Minus 0x0c, Equals 0x0d, Backspace 0x0e, Tab 0x0f, Q 0x10, W 0x11, E 0x12, R 0x13, T 0x14, Y 0x15,
+  U 0x16, I 0x17, O 0x18, P 0x19, LeftBracket 0x1a, RightBracket 0x1b, Enter 0x1c, Left Ctrl 0x1d,
+  A 0x1e, S 0x1f, D 0x20, F 0x21, G 0x22, H 0x23, J 0x24, K 0x25, L 0x26, Semicolon 0x27,
+  Apostrophe 0x28, Grave 0x29, Left Shift 0x2a, Backslash 0x2b, Z 0x2c, X 0x2d, C 0x2e, V 0x2f,
+  B 0x30, N 0x31, M 0x32, Comma 0x33, Period 0x34, Slash 0x35, Right Shift 0x36, NumMultiply 0x37,
+  Left Alt 0x38, Space 0x39, CapsLock 0x3a, F1 0x3b, F2 0x3c, F3 0x3d, F4 0x3e, F5 0x3f, F6 0x40,
+  F7 0x41, F8 0x42, F9 0x43, F10 0x44, NumLock 0x45, ScrollLock 0x46, Num7 0x47, Num8 0x48,
+  Num9 0x49, NumMinus 0x4a, Num4 0x4b, Num5 0x4c, Num6 0x4d, NumPlus 0x4e, Num1 0x4f, Num2 0x50,
+  Num3 0x51, Num0 0x52, NumPeriod 0x53, F11 0x57, F12 0x58, NumEnter 0x9c, Right Ctrl 0x9d,
+  NumSlash 0xb5, PrintScreen 0xb7, Right Alt 0xb8, Pause 0xc5, Home 0xc7, Up 0xc8, PageUp 0xc9,
+  Left 0xcb, Right 0xcd, End 0xcf, Down 0xd0, PageDown 0xd1, Insert 0xd2, Delete 0xd3
+A keyboard key that is not in this list can be written by its code.
+Controller (Xbox names):
+  DPadUp 0x0001, DPadDown 0x0002, DPadLeft 0x0004, DPadRight 0x0008, Start 0x0010, Back 0x0020,
+  LeftStick 0x0040, RightStick 0x0080, LB 0x0100, RB 0x0200, A 0x1000, B 0x2000, X 0x4000, Y 0x8000,
+  LT 0x0009, RT 0x000a
+LeftThumb and L3 also mean LeftStick, RightThumb and R3 also mean RightStick.
+Mouse: buttons are written by code only, as controlmap.txt writes them.
+
+CONTROL NAMES
+These are the names the game itself uses, by context. A line in the INI is Context|Control|Device, with the
+names written as they are here.
+Gameplay:
+  Forward, Back, Strafe Left, Strafe Right, Move, Look, Left Attack/Block, Right Attack/Block,
+  Activate, Ready Weapon, Tween Menu, Toggle POV, Zoom Out, Zoom In, Jump, Sprint, Shout, Sneak,
+  Run, Toggle Always Run, Auto-Move, Favorites, Hotkey1, Hotkey2, Hotkey3, Hotkey4, Hotkey5,
+  Hotkey6, Hotkey7, Hotkey8, Quicksave, Quickload, Wait, Journal, Pause, Screenshot,
+  Multi-Screenshot, Console, CameraPath, Quick Inventory, Quick Magic, Quick Stats, Quick Map
+Menu Mode:
+  Accept, Cancel, Up, Down, Left, Right, Left Stick, Console
+Item Menus:
+  LeftEquip, RightEquip, Item Zoom, Rotate, XButton, YButton, Cursor
+Inventory:
+  ChargeItem
+Favorites:
+  Up, Down, Accept, Cancel, Left Stick, Cursor
+Map:
+  Cancel, Look, Zoom In, Zoom Out, MapLookMode, Click, PlacePlayerMarker, Cursor, PlayerPosition,
+  LocalMap, LocalMapMoveMode, Up, Down, Left, Right
+Stats:
+  Rotate, YButton
+Cursor:
+  Cursor, Click
+Book:
+  PrevPage, NextPage
+Journal:
+  Zoom In, Zoom Out, XButton, YButton, TabSwitch
+Lockpicking:
+  RotatePick, RotateLock, DebugMode, Cancel
+Favor:
+  Cancel
+The remaining contexts (Console, Debug Text, Debug Overlay, TFC, Debug Map) are the game's own tools; their names are in
+the game's Interface\Controls\PC\controlmap.txt.
+
+CONTROLS THE GAME HIDES
+The game marks some controls as not changeable on a device, so its Controls page shows no row for them there:
+Console and Hotkey1 to Hotkey8, for example. A line under [Remappable], such as
+    Gameplay|Hotkey1|keyboard
+marks that control as changeable on that device while you play.
+
 MENU BUTTONS HAVE THEIR OWN KEYS
 The game's control map gives many menu buttons no key of their own: they borrow a gameplay control's key
 (Charge Item uses Wait's, every menu's Cancel uses Tween Menu's and Pause's, Favorite in the inventory
